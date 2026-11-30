@@ -69,10 +69,10 @@ let
     import time
 
 
-    def wait_console(machine, pattern, timeout=180):
-        """Wait for pattern to appear anywhere in the console log; return the match."""
+    def wait_console(machine, pattern, timeout=180, start=0):
+        """Search the console log from the given offset until pattern appears."""
         for _ in range(timeout):
-            match = re.search(pattern, machine.get_console_log())
+            match = re.search(pattern, machine.get_console_log()[start:])
             if match:
                 return match
             time.sleep(1)
@@ -214,16 +214,14 @@ in
     name = "xmorph-lifecycle-exit-reboots";
     nodes.target = target;
     testScript = ''
+      from datetime import timedelta
+
       ${consoleHelper}
 
       target.start(allow_reboot=True)
       target.wait_for_unit("multi-user.target")
       first_boot = target.succeed("cat /proc/sys/kernel/random/boot_id").strip()
-
-      # /bin/true exits 0 immediately. Status 0 is the important part: the
-      # original bug treated a clean exit as success and simply returned,
-      # which is what turned a stumble into a box needing physical access.
-      target.execute("${pivotCmd "--entrypoint /bin/true"}")
+      console_start = len(target.get_console_log())
 
       # If the reboot never happens, the machine sits pivoted with a dead
       # backdoor, and the driver's end-of-script execute("sync") waits on it
@@ -232,9 +230,17 @@ in
       # failure path: when the reboot does happen the backdoor comes back and
       # the driver can shut down normally.
       try:
+          # A clean exit must trigger recovery too.
+          target.execute("${pivotCmd "--entrypoint /bin/true"}")
           wait_console(target, "no userspace left, rebooting")
 
-          # The backdoor went down with the old root; the reboot brings a new one.
+          # Wait for a real guest reset and fresh boot output before trying
+          # to reconnect to the backdoor.
+          target.wait_for_qmp_event(
+              lambda event: event["event"] == "RESET" and event["data"]["guest"],
+              timeout=timedelta(seconds=60),
+          )
+          wait_console(target, "Reached target Multi-User System", start=console_start)
           target.connected = False
           target.wait_for_unit("multi-user.target")
 
