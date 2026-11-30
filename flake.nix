@@ -18,24 +18,13 @@
 
         version = if (self ? shortRev) then self.shortRev else "dev";
 
-        # nixpkgs ships go 1.26.3; tailscale.com v1.100 (and our go.mod)
-        # require 1.26.4. Override by fetching upstream Go source.
-        # Bump version + hash via `nix-prefetch-url https://go.dev/dl/goX.Y.Z.src.tar.gz`
-        # then `nix hash convert --hash-algo sha256 --to sri <out>`.
-        go = pkgs.go.overrideAttrs (_old: rec {
-          version = "1.26.4";
-          src = pkgs.fetchurl {
-            url = "https://go.dev/dl/go${version}.src.tar.gz";
-            hash = "sha256-T2aKMvv8ETLmqIH7lowvHa2mMUkqM5IRc1+7JVpCYC0=";
-          };
-        });
-
-        buildGoModule = pkgs.buildGoModule.override { inherit go; };
+        go = pkgs.go_1_27;
+        buildGoModule = pkgs.buildGo127Module;
 
         # vendorHash is reproducible from go.mod + go.sum. Update by
         # setting `vendorHash = lib.fakeHash` and rebuilding — Nix will
         # print the expected hash, which you paste back here.
-        vendorHash = "sha256-dxdoM+2hzuX7/Qg20ETTEeIXMKgukh7/HkiHtup6laY=";
+        vendorHash = "sha256-DGRpKFahgCt9jt0pDqE5Qn3HNdFdhH/oeSrfrzr1kIQ=";
 
         # From-source build for `nix build` / `nix run`. Release artifacts
         # come from goreleaser (see .goreleaser.yaml); this derivation feeds
@@ -256,6 +245,7 @@
             testScript = ''
               machine.wait_for_unit("multi-user.target")
               # pivot_root + mount-ordering (needs root + CAP_SYS_ADMIN).
+              machine.succeed('test "$(id -u)" = 0')
               machine.succeed("xmorph-pivot.test -test.v")
               # tar-extraction containment + setuid, exercised as root — the
               # privilege level at which a symlink escape would actually bite.
