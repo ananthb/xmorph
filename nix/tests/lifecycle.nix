@@ -39,6 +39,7 @@ let
     for cmd in sh ls cat echo sleep true false; do
       ln -sf busybox rootfs/bin/$cmd
     done
+    echo replacement > rootfs/etc/xmorph-test-root
     tar -czf $out -C rootfs .
   '';
 
@@ -128,6 +129,7 @@ in
 
       # Nothing is listening yet — otherwise the assertion below proves nothing.
       prober.fail("nc -z -w 2 target 22")
+      target.succeed("echo original > /etc/xmorph-test-root")
 
       # Everything past this point runs against a machine whose backdoor is
       # about to die, so it all lives in a try/finally. When the script ends
@@ -175,9 +177,13 @@ in
               "root@target {}"
           )
           out = prober.wait_until_succeeds(
-              ssh.format(password, "'echo logged-in'"), timeout=90
+              ssh.format(
+                  password,
+                  "'cat /etc/xmorph-test-root /mnt/oldroot/etc/xmorph-test-root'",
+              ),
+              timeout=90,
           )
-          assert "logged-in" in out, out
+          assert out.splitlines() == ["replacement", "original"], out
 
           # An sshd that accepts every password would have passed the line
           # above.
