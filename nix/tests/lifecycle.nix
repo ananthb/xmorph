@@ -179,7 +179,7 @@ in
           out = prober.wait_until_succeeds(
               ssh.format(
                   password,
-                  "'cat /etc/xmorph-test-root /mnt/oldroot/etc/xmorph-test-root'",
+                  "'/bin/cat /etc/xmorph-test-root /mnt/oldroot/etc/xmorph-test-root'",
               ),
               timeout=90,
           )
