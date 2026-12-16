@@ -3,7 +3,7 @@ module go.calculon.tech/xmorph
 go 1.27.4
 
 require (
-	github.com/creack/pty v1.1.24
+	github.com/creack/pty v1.1.25-0.20260601142114-9246436fffe8
 	github.com/godbus/dbus/v5 v5.2.4
 	github.com/google/go-containerregistry v0.22.1
 	github.com/google/nftables v0.3.0
@@ -12,7 +12,7 @@ require (
 	golang.org/x/crypto v0.60.0
 	golang.org/x/sys v0.50.0
 	golang.org/x/term v0.48.0
-	tailscale.com v1.106.5
+	tailscale.com v1.106.7
 )
 
 require (
